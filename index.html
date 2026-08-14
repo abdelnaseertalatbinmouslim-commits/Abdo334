@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abdelnaseer Trading & Tech Platform</title>
+    <!-- Chart.js CDN for Stock Charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #0b0e14;
+            --card-bg: rgba(22, 27, 34, 0.75);
+            --text-color: #e6edf3;
+            --accent-green: #00f2fe;
+            --stock-green: #00c853;
+            --stock-red: #ff3d00;
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .light-mode {
+            --bg-color: #eef2f5;
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --text-color: #1a1e24;
+            --border-color: rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* Glassmorphic Background Signature */
+        .glass-watermark {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-10deg);
+            font-size: 8vw;
+            font-weight: 900;
+            color: rgba(255, 255, 255, 0.03);
+            text-shadow: 0 0 20px rgba(0, 242, 254, 0.1);
+            backdrop-filter: blur(2px);
+            pointer-events: none;
+            z-index: 0;
+            white-space: nowrap;
+            letter-spacing: 5px;
+        }
+
+        /* Top Bar & Ticker */
+        header {
+            background: rgba(13, 17, 23, 0.9);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px;
+        }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #00f2fe;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-logout {
+            background: rgba(255, 61, 0, 0.15);
+            color: #ff3d00;
+            border-color: rgba(255, 61, 0, 0.3);
+        }
+
+        /* Stock Ticker Tape */
+        .ticker-wrapper {
+            width: 100%;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.3);
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+            box-sizing: border-box;
+        }
+
+        .ticker {
+            display: inline-block;
+            padding-left: 100%;
+            animation: marquee 25s linear infinite;
+        }
+
+        .ticker-item {
+            display: inline-block;
+            padding: 6px 24px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .up { color: var(--stock-green); }
+        .down { color: var(--stock-red); }
+
+        @keyframes marquee {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(-100%, 0); }
+        }
+
+        /* Main Dashboard Grid */
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+            padding: 24px;
+            position: relative;
+            z-index: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: bold;
+            opacity: 0.9;
+        }
+
+        /* Profit Counter Widget */
+        .profit-amount {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--stock-green);
+            margin: 10px 0;
+            text-shadow: 0 0 15px rgba(0, 200, 83, 0.3);
+        }
+
+        /* Terminal & Code Section */
+        .terminal {
+            background: #05070a;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.85rem;
+            color: #00ff66;
+            height: 220px;
+            overflow-y: auto;
+            border: 1px solid rgba(0, 255, 102, 0.2);
+        }
+
+        .terminal-line {
+            margin-bottom: 5px;
+        }
+
+        /* Stock Table */
+        .stock-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .stock-table th, .stock-table td {
+            padding: 10px;
+            text-align: right;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .stock-table th {
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Watermark Background -->
+    <div class="glass-watermark">PR.Abdelnaseer</div>
+
+    <!-- Header -->
+    <header>
+        <div class="navbar">
+            <!-- Left Controls -->
+            <div class="nav-left">
+                <button class="btn btn-logout" onclick="alert('تم تسجيل الخروج بنجاح')">🚪 خروج</button>
+                <button class="btn" id="themeToggle">🌙 / ☀️</button>
+                <div class="btn">👤 الحساب: <span style="color: #00f2fe; margin-right: 5px;">نشط</span></div>
+            </div>
+            
+            <!-- Brand / Name -->
+            <div class="nav-right">
+                <span>⚡ PR.Abdelnaseer Terminal</span>
+            </div>
+        </div>
+
+        <!-- Live Stock Ticker -->
+        <div class="ticker-wrapper">
+            <div class="ticker">
+                <span class="ticker-item">EGX30: <span class="up">28,450.12 (+1.8%) ▲</span></span>
+                <span class="ticker-item">BTC/USD: <span class="up">$64,210.00 (+3.4%) ▲</span></span>
+                <span class="ticker-item">GOLD (24K): <span class="up">3,650 EGP (+0.5%) ▲</span></span>
+                <span class="ticker-item">NVDA: <span class="down">$128.50 (-0.8%) ▼</span></span>
+                <span class="ticker-item">COIN: <span class="up">$225.10 (+5.1%) ▲</span></span>
+                <span class="ticker-item">CIB Egypt: <span class="up">84.50 EGP (+2.1%) ▲</span></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <div class="dashboard-container">
+
+        <!-- Card 1: Live Profit Engine -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">📊 محفظة الأرباح المباشرة (LIVE)</span>
+                <span style="font-size: 0.75rem; background: rgba(0, 200, 83, 0.2); color: #00c853; padding: 2px 8px; border-radius: 4px;">مباشر</span>
+            </div>
+            <p style="opacity: 0.7; font-size: 0.85rem;">إجمالي الأرباح المستهدفة اليوم:</p>
+            <div class="profit-amount" id="profitCounter">2,345.50 ج.م</div>
+            <p style="font-size: 0.8rem; color: var(--stock-green);">▲ +18.4% نمو نسبي متزايد في الوقت الفعلي</p>
+        </div>
+
+        <!-- Card 2: Interactive Market Chart -->
+        <div class="card" style="grid-column: span 2;">
+            <div class="card-header">
+                <span class="card-title">📈 مؤشر التداول المباشر - Live Trading Chart</span>
+                <span style="font-size: 0.8rem; opacity: 0.7;">تحديث كل ثانية</span>
+            </div>
+            <canvas id="liveChart" height="110"></canvas>
+        </div>
+
+        <!-- Card 3: Automated Code / Terminal Engine -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">💻 خادم الأوامر والبرمجة (System Terminal)</span>
+                <span style="font-size: 0.75rem; color: #00f2fe;">RUNNING...</span>
+            </div>
+            <div class="terminal" id="terminalConsole">
+                <div class="terminal-line">[SYSTEM]: Initializing Abdelnaseer Core Engine...</div>
+                <div class="terminal-line">[DATA]: Fetching Market Liquidity... SUCCESS.</div>
+            </div>
+        </div>
+
+        <!-- Card 4: Live Stocks Watchlist -->
+        <div class="card" style="grid-column: span 2;">
+            <div class="card-header">
+                <span class="card-title">⚡ قائمة الأسهم ومراقبة الأسواق</span>
+            </div>
+            <table class="stock-table">
+                <thead>
+                    <tr>
+                        <th>الرمز/الأداة</th>
+                        <th>السعر الحالي</th>
+                        <th>التغير اليومي</th>
+                        <th>الحالة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>البورصة المصرية (EGX30)</td>
+                        <td>28,450 EGP</td>
+                        <td class="up">+1.8% ▲</td>
+                        <td>شراء قوي</td>
+                    </tr>
+                    <tr>
+                        <td>الذهب عيار 24</td>
+                        <td>3,650 EGP</td>
+                        <td class="up">+0.5% ▲</td>
+                        <td>استقرار مثبت</td>
+                    </tr>
+                    <tr>
+                        <td>سهم CIB Bank</td>
+                        <td>84.50 EGP</td>
+                        <td class="up">+2.1% ▲</td>
+                        <td>ارتفاع استثماري</td>
+                    </tr>
+                    <tr>
+                        <td>عقود البيتكوين (BTC)</td>
+                        <td>$64,210.00</td>
+                        <td class="up">+3.4% ▲</td>
+                        <td>اختراق صعودي</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // 1. Profit Increasing Animation logic
+        let currentProfit = 2345.50;
+        const profitElement = document.getElementById('profitCounter');
+
+        setInterval(() => {
+            // Adds small relative random increment
+            const increment = Math.random() * 2.5;
+            currentProfit += increment;
+            profitElement.innerText = currentProfit.toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ج.م";
+        }, 1200);
+
+        // 2. Terminal Auto Writing Script Effect
+        const terminal = document.getElementById('terminalConsole');
+        const codeLogs = [
+            "[EXEC]: Executing High-Frequency Trading Bot...",
+            "[ANALYSIS]: Pattern Recognized: Double Bottom ▲",
+            "[ORDER]: Buy Order Placed at 28,420 EGP",
+            "[SYSTEM]: PR.Abdelnaseer Security Protocol Active.",
+            "[INFO]: Profit Target $2,300+ Reached Successfully.",
+            "[NET]: Syncing with Global Nodes...",
+            "[SUCCESS]: Trade Executed in 12ms."
+        ];
+        let logIndex = 0;
+
+        setInterval(() => {
+            const newLog = document.createElement('div');
+            newLog.className = 'terminal-line';
+            newLog.innerText = codeLogs[logIndex % codeLogs.length];
+            terminal.appendChild(newLog);
+            terminal.scrollTop = terminal.scrollHeight;
+            logIndex++;
+        }, 2000);
+
+        // 3. Dark/Light Mode Toggle
+        const themeBtn = document.getElementById('themeToggle');
+        themeBtn.addEventListener('click', () => {
+            document.body.classList.toggle('light-mode');
+        });
+
+        // 4. Live Chart Initialization (Chart.js)
+        const ctx = document.getElementById('liveChart').getContext('2d');
+        const liveChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['12:00', '12:05', '12:10', '12:15', '12:20', '12:25', '12:30'],
+                datasets: [{
+                    label: 'مؤشر أداء الأرباح (EGP)',
+                    data: [2300, 2315, 2310, 2330, 2325, 2340, 2345],
+                    borderColor: '#00f2fe',
+                    backgroundColor: 'rgba(0, 242, 254, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    x: { grid: { color: 'rgba(255,255,255,0.05)' } },
+                    y: { grid: { color: 'rgba(255,255,255,0.05)' } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // Live Chart Update Simulation
+        setInterval(() => {
+            const lastData = liveChart.data.datasets[0].data.slice(-1)[0];
+            const newData = lastData + (Math.random() * 5 - 1.5);
+            liveChart.data.datasets[0].data.shift();
+            liveChart.data.datasets[0].data.push(newData);
+            liveChart.update();
+        }, 2500);
+    </script>
+</body>
+</html>
